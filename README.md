@@ -23,7 +23,7 @@ Imagine unlocking the hidden conversations within your dusty PDFs. DocWhisperer 
 
 ## Prerequisites
 
-- Python 3
+- Python 3.11
 - GPU support for LLM
 - Docker
 
@@ -48,15 +48,23 @@ Imagine unlocking the hidden conversations within your dusty PDFs. DocWhisperer 
 - Install dependencies
 
   ```shell
-  pip install -r requirements.txt
+  uv sync --dev
   ```
 
 
 ### Usage
+
+The app defaults to Qdrant at `localhost:6333`, matching the Docker command above:
+
  ```shell
-  streamlit run app.py
+  export HF_TOKEN=<your-hugging-face-token>
+  uv run streamlit run app.py
 
  ```
+
+Use `QDRANT_HOST` and `QDRANT_PORT` if your Qdrant server runs elsewhere. Use `EMBED_MODEL_NAME` if you need to change the embedding model; the same embedding model is used for both ingestion and retrieval. Use `MODEL_REPO`, `MODEL_FILE`, and `MODEL_REVISION` to override the pinned default GGUF model downloaded from Hugging Face.
+
+Uploaded PDFs are isolated to the current Streamlit session before retrieval. Upload limits default to 5 PDFs and 50 MB per file; override with `UPLOAD_MAX_FILES` and `UPLOAD_MAX_FILE_SIZE_MB`.
 
 
 ## Instructions for Chatting

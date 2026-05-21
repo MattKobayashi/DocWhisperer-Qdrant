@@ -1,29 +1,47 @@
 import os
+import tempfile
 from pathlib import Path
-from llama_index import GPTVectorStoreIndex, GPTTextSplitter
-from langchain.document_loaders import PyPDFLoader
-from sentence_transformers import SentenceTransformer
+
+from llama_index.core import StorageContext, VectorStoreIndex
+from llama_index.core.node_parser import SentenceSplitter
+from llama_index.embeddings.huggingface import HuggingFaceEmbedding
+from llama_index.readers.file import PDFReader
 from llama_index.vector_stores.qdrant import QdrantVectorStore
 
-def ingest_pdfs(uploaded_files, client, collection_name):
+from docwhisperer_config import get_embedding_model_name
+from upload_utils import get_uploaded_file_bytes
+
+
+def ingest_pdfs(uploaded_files, client, collection_name, namespace: str):
     documents = []
+    pdf_reader = PDFReader()
     for uploaded_file in uploaded_files:
-        loader = PyPDFLoader(uploaded_file.read())
-        docs = loader.load()
-        documents.extend(docs)
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp_file:
+            tmp_file.write(get_uploaded_file_bytes(uploaded_file))
+            tmp_path = tmp_file.name
 
-    # Create vector store
-    model = SentenceTransformer('multi-qa-MiniLM-L6-cos-v1')
+        try:
+            docs = pdf_reader.load_data(file=Path(tmp_path))
+            for doc in docs:
+                doc.metadata["namespace"] = namespace
+            documents.extend(docs)
+        finally:
+            if os.path.exists(tmp_path):
+                os.remove(tmp_path)
+
+    if not documents:
+        return None
+
+    embed_model = HuggingFaceEmbedding(model_name=get_embedding_model_name())
     vector_store = QdrantVectorStore(client=client, collection_name=collection_name)
+    storage_context = StorageContext.from_defaults(vector_store=vector_store)
 
-    # Create the index
-    index = GPTVectorStoreIndex.from_documents(
+    index = VectorStoreIndex.from_documents(
         documents,
-        embedding=model.encode,
-        text_splitter=GPTTextSplitter.from_chunk_size(700, chunk_overlap=50),
-        vector_store=vector_store
+        embed_model=embed_model,
+        transformations=[SentenceSplitter(chunk_size=700, chunk_overlap=50)],
+        storage_context=storage_context,
     )
 
-    # Save the index to disk
-    index.storage_context.persist(f"{collection_name}_index.json")
     print("Vector DB Successfully Created!")
+    return index
