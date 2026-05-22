@@ -56,7 +56,7 @@ def test_validate_uploads_accepts_files_within_limits():
 def test_validate_uploads_rejects_too_many_files():
     files = [UploadedFile("one.pdf", b"a"), UploadedFile("two.pdf", b"b")]
 
-    with pytest.raises(UploadValidationError, match="Upload at most 1 PDF"):
+    with pytest.raises(UploadValidationError, match="Upload at most 1 file"):
         validate_uploads(files, max_files=1, max_file_size_bytes=10)
 
 

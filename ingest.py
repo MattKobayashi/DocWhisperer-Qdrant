@@ -5,23 +5,32 @@ from pathlib import Path
 from llama_index.core import StorageContext, VectorStoreIndex
 from llama_index.core.node_parser import SentenceSplitter
 from llama_index.embeddings.huggingface import HuggingFaceEmbedding
-from llama_index.readers.file import PDFReader
+from llama_index.readers.file import PDFReader, FlatReader
 from llama_index.vector_stores.qdrant import QdrantVectorStore
 
 from docwhisperer_config import get_embedding_model_name
 from upload_utils import get_uploaded_file_bytes
 
 
-def ingest_pdfs(uploaded_files, client, collection_name, namespace: str):
+def ingest_documents(uploaded_files, client, collection_name, namespace: str):
     documents = []
     pdf_reader = PDFReader()
+    flat_reader = FlatReader()
     for uploaded_file in uploaded_files:
-        with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp_file:
+        filename = getattr(uploaded_file, "name", "uploaded-file")
+        suffix = Path(filename).suffix.lower() if filename else ".pdf"
+        if not suffix:
+            suffix = ".pdf"
+
+        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp_file:
             tmp_file.write(get_uploaded_file_bytes(uploaded_file))
             tmp_path = tmp_file.name
 
         try:
-            docs = pdf_reader.load_data(file=Path(tmp_path))
+            if suffix == ".pdf":
+                docs = pdf_reader.load_data(file=Path(tmp_path))
+            else:
+                docs = flat_reader.load_data(Path(tmp_path))
             for doc in docs:
                 doc.metadata["namespace"] = namespace
             documents.extend(docs)

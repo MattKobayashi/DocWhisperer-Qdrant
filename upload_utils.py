@@ -37,7 +37,7 @@ def validate_uploads(
     files = list(uploaded_files or [])
     if len(files) > max_files:
         raise UploadValidationError(
-            f"Upload at most {max_files} PDF file(s) at a time. Received {len(files)}."
+            f"Upload at most {max_files} file(s) at a time. Received {len(files)}."
         )
 
     oversized_files = []
@@ -54,7 +54,7 @@ def validate_uploads(
         max_size_mb = max_file_size_bytes / (1024 * 1024)
         names = ", ".join(oversized_files)
         raise UploadValidationError(
-            f"Each PDF must be {max_size_mb:g} MB or smaller. "
+            f"Each file must be {max_size_mb:g} MB or smaller. "
             f"Oversized file(s): {names}."
         )
 

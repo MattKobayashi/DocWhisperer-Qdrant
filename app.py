@@ -141,7 +141,7 @@ def show_welcome_message():
     ### 👋 Welcome to DocWhisperer!
 
     I'm your magical document assistant. Here's how to get started:
-    1. Upload your PDF documents using the sidebar
+    1. Upload your PDF or TXT documents using the sidebar
     2. Ask me anything about your documents
     3. I'll search through them and provide detailed answers
 
@@ -175,12 +175,12 @@ def process_new_uploads(
     )
 
     if not new_files:
-        st.sidebar.info("These PDFs have already been processed in this session.")
+        st.sidebar.info("These documents have already been processed in this session.")
         return
 
     try:
         with st.spinner("Processing your documents... 📚"):
-            ingest.ingest_pdfs(new_files, client, collection_name, namespace)
+            ingest.ingest_documents(new_files, client, collection_name, namespace)
     except Exception as exc:
         logger.exception("Error processing uploaded documents")
         st.error(f"Error processing documents: {exc}")
@@ -202,8 +202,8 @@ def main():
     namespace = st.session_state.document_namespace
 
     uploaded_files = st.sidebar.file_uploader(
-        "📄 Upload your PDF files",
-        type="pdf",
+        "📄 Upload your documents",
+        type=["pdf", "txt"],
         accept_multiple_files=True,
     )
 
@@ -236,7 +236,7 @@ def main():
     if not collection_ready:
         st.info(
             f"No documents are available in Qdrant collection `{collection_name}` "
-            "for this session yet. Upload one or more PDFs to start chatting."
+            "for this session yet. Upload one or more documents to start chatting."
         )
         st.stop()
 
