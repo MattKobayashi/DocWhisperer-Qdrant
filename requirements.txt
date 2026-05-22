@@ -1,11 +1,11 @@
+cryptography
+huggingface-hub
 llama-index
 llama-index-embeddings-huggingface
 llama-index-llms-llama-cpp
 llama-index-readers-file
 llama-index-vector-stores-qdrant
-pypdf
 qdrant-client[fastembed]
-sentence-transformers
 streamlit
 torchvision
 watchdog
