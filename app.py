@@ -283,4 +283,8 @@ def main():
 
 
 if __name__ == "__main__":
+    # Temporary workaround for https://github.com/ggml-org/llama.cpp/issues/22593
+    import os
+
+    os.environ["GGML_METAL_NO_RESIDENCY"] = "1"
     main()
