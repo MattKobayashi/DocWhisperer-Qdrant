@@ -65,7 +65,7 @@ if "document_namespace" not in st.session_state:
 
 
 @st.cache_resource
-def initialize_vector_store(host: str, port: int, collection_name: str):
+def initialise_vector_store(host: str, port: int, collection_name: str):
     client = QdrantClient(host=host, port=port)
     return QdrantVectorStore(client=client, collection_name=collection_name)
 
@@ -77,7 +77,7 @@ def load_cached_models():
 
 @st.cache_resource
 def load_data(host: str, port: int, collection_name: str, _embed_model, _llm):
-    vector_store = initialize_vector_store(host, port, collection_name)
+    vector_store = initialise_vector_store(host, port, collection_name)
     index = VectorStoreIndex.from_vector_store(
         vector_store,
         embed_model=_embed_model,
@@ -251,8 +251,8 @@ def main():
             chat_history=chat_history_from_session(),
         )
     except Exception as exc:
-        logger.exception("Error initializing models or chat engine")
-        st.error("Could not initialize the chat engine. Check the application logs.")
+        logger.exception("Error initialising models or chat engine")
+        st.error("Could not initialise the chat engine. Check the application logs.")
         st.caption(f"Details: {exc}")
         st.stop()
 
@@ -276,7 +276,7 @@ def main():
             except Exception as exc:
                 logger.exception("Error streaming chat response")
                 st.error(
-                    "I apologize, but I encountered an error. "
+                    "I apologise, but I encountered an error. "
                     "Please try rephrasing your question."
                 )
                 st.caption(f"Details: {exc}")
