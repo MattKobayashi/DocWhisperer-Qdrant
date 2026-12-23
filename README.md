@@ -51,31 +51,52 @@ Imagine unlocking the hidden conversations within your dusty PDFs. DocWhisperer 
   uv sync --dev
   ```
 
-
 ### Usage
 
 The app defaults to Qdrant at `localhost:6333`, matching the Docker command above:
 
- ```shell
-  export HF_TOKEN=<your-hugging-face-token>
-  uv run streamlit run app.py
+```shell
+ export HF_TOKEN=<your-hugging-face-token>
+ uv run streamlit run app.py
 
- ```
+```
 
-Use `QDRANT_HOST` and `QDRANT_PORT` if your Qdrant server runs elsewhere. Use `EMBED_MODEL_NAME` if you need to change the embedding model; the same embedding model is used for both ingestion and retrieval. Use `MODEL_REPO`, `MODEL_FILE`, and `MODEL_REVISION` to override the pinned default GGUF model downloaded from Hugging Face.
+Use `QDRANT_HOST` and `QDRANT_PORT` if your Qdrant server runs elsewhere. Use `MODEL_REPO`, `MODEL_FILE`, and `MODEL_REVISION` to override the pinned default GGUF model downloaded from Hugging Face.
+
+The text embedding model is also loaded from Hugging Face and is configurable independently from the chat LLM. The same embedding model must be used for both ingestion and retrieval, and existing Qdrant collections should be re-created when switching to a model with a different vector size.
+
+| Environment variable            | Purpose                                                                           |
+| ------------------------------- | --------------------------------------------------------------------------------- |
+| `EMBED_MODEL_NAME`              | Hugging Face embedding model name or local path. Defaults to `all-MiniLM-L12-v2`. |
+| `EMBED_MODEL_REVISION`          | Optional branch, tag, or commit SHA for the embedding model.                      |
+| `EMBED_MODEL_DEVICE`            | Optional device override such as `cpu`, `cuda`, or `mps`.                         |
+| `EMBED_MODEL_CACHE_FOLDER`      | Optional local cache directory for embedding model files.                         |
+| `EMBED_MODEL_TRUST_REMOTE_CODE` | Set to `true` only for trusted embedding repos that require custom model code.    |
+
+For example:
+
+```shell
+export EMBED_MODEL_NAME=BAAI/bge-small-en-v1.5
+export EMBED_MODEL_REVISION=<commit-or-tag>
+uv run streamlit run app.py
+```
+
+To load a Hugging Face safetensors model instead of a GGUF file, set `MODEL_FORMAT=safetensors` and point `MODEL_REPO` at the Transformers-compatible model repo. In safetensors mode, `MODEL_FILE` is ignored because Transformers loads the model files from the repo directly.
 
 Uploaded PDFs are isolated to the current Streamlit session before retrieval. Upload limits default to 5 PDFs and 50 MB per file; override with `UPLOAD_MAX_FILES` and `UPLOAD_MAX_FILE_SIZE_MB`.
 
-
 ## Instructions for Chatting
+
 Follow the prompts in the app to initiate conversations and ask questions.
 The chatbot will retrieve relevant information from the ingested PDFs and generate responses.
 
 ## System Workflow
+
 <p align="center">
   <img src="images/Coming Soon-cropped.png" width=600>
 </p>
 
 ## Contributing
+
 - Create a branch for your changes.
 - Open a pull request.

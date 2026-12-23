@@ -3,9 +3,11 @@ huggingface-hub
 llama-index
 llama-index-embeddings-huggingface
 llama-index-llms-llama-cpp
+llama-index-llms-huggingface
 llama-index-readers-file
 llama-index-vector-stores-qdrant
 qdrant-client[fastembed]
 streamlit
+transformers
 torchvision
 watchdog

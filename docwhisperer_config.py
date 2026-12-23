@@ -3,7 +3,9 @@ import os
 
 DEFAULT_COLLECTION_NAME = "ASM"
 DEFAULT_EMBEDDING_MODEL_NAME = "all-MiniLM-L12-v2"
+DEFAULT_EMBEDDING_MODEL_TRUST_REMOTE_CODE = False
 DEFAULT_MODEL_FILE = "Qwen3-14B-Q4_K_M.gguf"
+DEFAULT_MODEL_FORMAT = "gguf"
 DEFAULT_MODEL_REPO = "lm-kit/qwen-3-14b-instruct-gguf"
 DEFAULT_MODEL_REVISION = "4eccf1e580285964adb7ecbeea13baed2eabad5e"
 DEFAULT_QDRANT_HOST = "localhost"
@@ -20,8 +22,44 @@ def get_embedding_model_name() -> str:
     return os.getenv("EMBED_MODEL_NAME", DEFAULT_EMBEDDING_MODEL_NAME)
 
 
+def get_embedding_model_revision() -> str | None:
+    return os.getenv("EMBED_MODEL_REVISION")
+
+
+def get_embedding_model_device() -> str | None:
+    return os.getenv("EMBED_MODEL_DEVICE")
+
+
+def get_embedding_model_cache_folder() -> str | None:
+    return os.getenv("EMBED_MODEL_CACHE_FOLDER")
+
+
+def get_embedding_model_trust_remote_code() -> bool:
+    value = os.getenv("EMBED_MODEL_TRUST_REMOTE_CODE")
+    if value is None:
+        return DEFAULT_EMBEDDING_MODEL_TRUST_REMOTE_CODE
+
+    normalized = value.lower()
+    if normalized in {"1", "true", "yes", "on"}:
+        return True
+    if normalized in {"0", "false", "no", "off"}:
+        return False
+
+    raise ValueError(
+        "EMBED_MODEL_TRUST_REMOTE_CODE must be a boolean "
+        "(true/false, yes/no, on/off, or 1/0)"
+    )
+
+
 def get_model_file() -> str:
     return os.getenv("MODEL_FILE", DEFAULT_MODEL_FILE)
+
+
+def get_model_format() -> str:
+    model_format = os.getenv("MODEL_FORMAT", DEFAULT_MODEL_FORMAT).lower()
+    if model_format not in {"gguf", "safetensors"}:
+        raise ValueError("MODEL_FORMAT must be 'gguf' or 'safetensors'")
+    return model_format
 
 
 def get_model_repo() -> str:

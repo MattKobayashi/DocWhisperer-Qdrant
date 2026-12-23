@@ -3,7 +3,9 @@ import pytest
 from docwhisperer_config import (
     DEFAULT_COLLECTION_NAME,
     DEFAULT_EMBEDDING_MODEL_NAME,
+    DEFAULT_EMBEDDING_MODEL_TRUST_REMOTE_CODE,
     DEFAULT_MODEL_FILE,
+    DEFAULT_MODEL_FORMAT,
     DEFAULT_MODEL_REPO,
     DEFAULT_MODEL_REVISION,
     DEFAULT_QDRANT_HOST,
@@ -11,8 +13,13 @@ from docwhisperer_config import (
     DEFAULT_UPLOAD_MAX_FILE_SIZE_MB,
     DEFAULT_UPLOAD_MAX_FILES,
     get_collection_name,
+    get_embedding_model_cache_folder,
+    get_embedding_model_device,
     get_embedding_model_name,
+    get_embedding_model_revision,
+    get_embedding_model_trust_remote_code,
     get_model_file,
+    get_model_format,
     get_model_repo,
     get_model_revision,
     get_qdrant_host,
@@ -25,7 +32,12 @@ from docwhisperer_config import (
 def test_default_config(monkeypatch):
     monkeypatch.delenv("QDRANT_COLLECTION", raising=False)
     monkeypatch.delenv("EMBED_MODEL_NAME", raising=False)
+    monkeypatch.delenv("EMBED_MODEL_REVISION", raising=False)
+    monkeypatch.delenv("EMBED_MODEL_DEVICE", raising=False)
+    monkeypatch.delenv("EMBED_MODEL_CACHE_FOLDER", raising=False)
+    monkeypatch.delenv("EMBED_MODEL_TRUST_REMOTE_CODE", raising=False)
     monkeypatch.delenv("MODEL_FILE", raising=False)
+    monkeypatch.delenv("MODEL_FORMAT", raising=False)
     monkeypatch.delenv("MODEL_REPO", raising=False)
     monkeypatch.delenv("MODEL_REVISION", raising=False)
     monkeypatch.delenv("QDRANT_HOST", raising=False)
@@ -35,7 +47,15 @@ def test_default_config(monkeypatch):
 
     assert get_collection_name() == DEFAULT_COLLECTION_NAME
     assert get_embedding_model_name() == DEFAULT_EMBEDDING_MODEL_NAME
+    assert get_embedding_model_revision() is None
+    assert get_embedding_model_device() is None
+    assert get_embedding_model_cache_folder() is None
+    assert (
+        get_embedding_model_trust_remote_code()
+        is DEFAULT_EMBEDDING_MODEL_TRUST_REMOTE_CODE
+    )
     assert get_model_file() == DEFAULT_MODEL_FILE
+    assert get_model_format() == DEFAULT_MODEL_FORMAT
     assert get_model_repo() == DEFAULT_MODEL_REPO
     assert get_model_revision() == DEFAULT_MODEL_REVISION
     assert get_qdrant_host() == DEFAULT_QDRANT_HOST
@@ -50,7 +70,12 @@ def test_default_config(monkeypatch):
 def test_env_config(monkeypatch):
     monkeypatch.setenv("QDRANT_COLLECTION", "test-collection")
     monkeypatch.setenv("EMBED_MODEL_NAME", "test-embedding")
+    monkeypatch.setenv("EMBED_MODEL_REVISION", "embed-abc123")
+    monkeypatch.setenv("EMBED_MODEL_DEVICE", "cpu")
+    monkeypatch.setenv("EMBED_MODEL_CACHE_FOLDER", "/tmp/embed-cache")
+    monkeypatch.setenv("EMBED_MODEL_TRUST_REMOTE_CODE", "true")
     monkeypatch.setenv("MODEL_FILE", "model.gguf")
+    monkeypatch.setenv("MODEL_FORMAT", "safetensors")
     monkeypatch.setenv("MODEL_REPO", "example/model-repo")
     monkeypatch.setenv("MODEL_REVISION", "abc123")
     monkeypatch.setenv("QDRANT_HOST", "qdrant.example")
@@ -60,7 +85,12 @@ def test_env_config(monkeypatch):
 
     assert get_collection_name() == "test-collection"
     assert get_embedding_model_name() == "test-embedding"
+    assert get_embedding_model_revision() == "embed-abc123"
+    assert get_embedding_model_device() == "cpu"
+    assert get_embedding_model_cache_folder() == "/tmp/embed-cache"
+    assert get_embedding_model_trust_remote_code() is True
     assert get_model_file() == "model.gguf"
+    assert get_model_format() == "safetensors"
     assert get_model_repo() == "example/model-repo"
     assert get_model_revision() == "abc123"
     assert get_qdrant_host() == "qdrant.example"
@@ -112,3 +142,22 @@ def test_non_positive_upload_limit_config(monkeypatch, env_var, getter, message)
 
     with pytest.raises(ValueError, match=message):
         getter()
+
+
+def test_invalid_model_format(monkeypatch):
+    monkeypatch.setenv("MODEL_FORMAT", "pytorch")
+
+    with pytest.raises(
+        ValueError, match="MODEL_FORMAT must be 'gguf' or 'safetensors'"
+    ):
+        get_model_format()
+
+
+def test_invalid_embedding_model_trust_remote_code(monkeypatch):
+    monkeypatch.setenv("EMBED_MODEL_TRUST_REMOTE_CODE", "maybe")
+
+    with pytest.raises(
+        ValueError,
+        match="EMBED_MODEL_TRUST_REMOTE_CODE must be a boolean",
+    ):
+        get_embedding_model_trust_remote_code()

@@ -18,8 +18,8 @@ def test_ingest_documents_txt(monkeypatch):
     mock_from_documents = MagicMock()
     monkeypatch.setattr("ingest.VectorStoreIndex.from_documents", mock_from_documents)
 
-    # Mock HuggingFaceEmbedding to avoid loading standard and expensive embedding models
-    monkeypatch.setattr("ingest.HuggingFaceEmbedding", MagicMock())
+    # Mock embedding loading to avoid external models
+    monkeypatch.setattr("ingest.build_embedding_model", MagicMock())
 
     # Mock QdrantVectorStore and StorageContext
     monkeypatch.setattr("ingest.QdrantVectorStore", MagicMock())

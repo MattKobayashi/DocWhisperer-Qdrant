@@ -4,11 +4,10 @@ from pathlib import Path
 
 from llama_index.core import StorageContext, VectorStoreIndex
 from llama_index.core.node_parser import SentenceSplitter
-from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from llama_index.readers.file import PDFReader, FlatReader
 from llama_index.vector_stores.qdrant import QdrantVectorStore
 
-from docwhisperer_config import get_embedding_model_name
+from embedding_model import build_embedding_model
 from upload_utils import get_uploaded_file_bytes
 
 
@@ -41,7 +40,7 @@ def ingest_documents(uploaded_files, client, collection_name, namespace: str):
     if not documents:
         return None
 
-    embed_model = HuggingFaceEmbedding(model_name=get_embedding_model_name())
+    embed_model = build_embedding_model()
     vector_store = QdrantVectorStore(client=client, collection_name=collection_name)
     storage_context = StorageContext.from_defaults(vector_store=vector_store)
 
