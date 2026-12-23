@@ -114,15 +114,16 @@ def test_thinking_stripping_llama_cpp_complete_removes_think_blocks(monkeypatch)
     assert response.text == "Answer"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Bug in load_model.py stream_complete: remove_thinking_blocks strips unclosed <think> tags before </think> arrives, leaking reasoning text.",
-)
 @pytest.mark.parametrize(
     ("chunks", "expected"),
     [
         (["<think>", "internal ", "thoughts", "</think>", "\n\nHello", " world"], "Hello world"),
         (["<th", "ink>secret</th", "ink>Hi"], "Hi"),
+        (["<THINK>a</THINK>  ", "A<think>b</think>B"], "AB"),
+        (["</think>  ", "Orphan"], "Orphan"),
+        (["2 <"], "2 <"),
+        (["a", "<t", "x"], "a<tx"),
+        (["<think>", "never closed"], ""),
     ],
 )
 def test_thinking_stripping_llama_cpp_stream_complete_hides_multi_chunk_think_blocks(
@@ -140,7 +141,10 @@ def test_thinking_stripping_llama_cpp_stream_complete_hides_multi_chunk_think_bl
     yielded = list(llm.stream_complete("hi"))
 
     assert "".join(item.delta for item in yielded) == expected
-    assert yielded[-1].text == expected
+    if expected:
+        assert yielded[-1].text == expected
+    else:
+        assert yielded == []
 
 
 def test_download_model_uses_configured_repo_file_and_revision(monkeypatch):
@@ -211,10 +215,6 @@ def test_load_safetensors_llm_omits_default_gguf_revision_and_complete_strips_th
     assert llm.complete("q").text == "Visible"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Bug in load_model.py stream_complete: remove_thinking_blocks strips unclosed <think> tags before </think> arrives, leaking reasoning text.",
-)
 def test_load_safetensors_llm_stream_complete_hides_multi_chunk_think_blocks(
     monkeypatch,
 ):
