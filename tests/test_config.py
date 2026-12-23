@@ -137,11 +137,28 @@ def test_invalid_integer_config(monkeypatch, env_var, getter, message):
         ),
     ],
 )
-def test_non_positive_upload_limit_config(monkeypatch, env_var, getter, message):
-    monkeypatch.setenv(env_var, "0")
+@pytest.mark.parametrize("raw_value", ["0", "-5"])
+def test_non_positive_upload_limit_config(
+    monkeypatch, env_var, getter, message, raw_value
+):
+    monkeypatch.setenv(env_var, raw_value)
 
     with pytest.raises(ValueError, match=message):
         getter()
+
+
+@pytest.mark.parametrize(
+    ("raw_value", "expected"),
+    [
+        ("GGUF", "gguf"),
+        ("SAFETENSORS", "safetensors"),
+        ("SafeTensors", "safetensors"),
+    ],
+)
+def test_model_format_case_insensitive(monkeypatch, raw_value, expected):
+    monkeypatch.setenv("MODEL_FORMAT", raw_value)
+
+    assert get_model_format() == expected
 
 
 def test_invalid_model_format(monkeypatch):
@@ -153,8 +170,32 @@ def test_invalid_model_format(monkeypatch):
         get_model_format()
 
 
-def test_invalid_embedding_model_trust_remote_code(monkeypatch):
-    monkeypatch.setenv("EMBED_MODEL_TRUST_REMOTE_CODE", "maybe")
+@pytest.mark.parametrize(
+    ("raw_value", "expected"),
+    [
+        ("1", True),
+        ("true", True),
+        ("TRUE", True),
+        ("yes", True),
+        ("on", True),
+        ("0", False),
+        ("false", False),
+        ("FALSE", False),
+        ("no", False),
+        ("off", False),
+    ],
+)
+def test_embedding_model_trust_remote_code_boolean_values(
+    monkeypatch, raw_value, expected
+):
+    monkeypatch.setenv("EMBED_MODEL_TRUST_REMOTE_CODE", raw_value)
+
+    assert get_embedding_model_trust_remote_code() is expected
+
+
+@pytest.mark.parametrize("raw_value", ["maybe", ""])
+def test_invalid_embedding_model_trust_remote_code(monkeypatch, raw_value):
+    monkeypatch.setenv("EMBED_MODEL_TRUST_REMOTE_CODE", raw_value)
 
     with pytest.raises(
         ValueError,

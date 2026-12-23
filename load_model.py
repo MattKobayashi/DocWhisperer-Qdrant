@@ -1,3 +1,4 @@
+import copy
 import os
 import re
 from collections.abc import Sequence
@@ -15,6 +16,8 @@ from docwhisperer_config import (
 from embedding_model import build_embedding_model
 
 _THINKING_BLOCK_PATTERN = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
+_OPEN_THINK_TAG = "<think>"
+_CLOSE_THINK_TAG = "</think>"
 
 
 def download_model() -> str:
@@ -51,6 +54,93 @@ def remove_thinking_blocks(text: str) -> str:
     return text.lstrip()
 
 
+def _trailing_tag_prefix_len(text: str, tags: tuple[str, ...]) -> int:
+    lower = text.lower()
+    best = 0
+    for tag in tags:
+        max_check = min(len(lower), len(tag) - 1)
+        for length in range(max_check, best, -1):
+            if lower.endswith(tag[:length]):
+                best = length
+                break
+    return best
+
+
+def _stream_strip_thinking(response_gen):
+    buffer = ""
+    in_think = False
+    visible_text = ""
+    last_response = None
+    yielded_last = False
+
+    for response in response_gen:
+        last_response = response
+        yielded_last = False
+        buffer += response.delta or ""
+        emitted_parts = []
+
+        while buffer:
+            lower = buffer.lower()
+            if in_think:
+                close_idx = lower.find(_CLOSE_THINK_TAG)
+                if close_idx != -1:
+                    buffer = buffer[close_idx + len(_CLOSE_THINK_TAG) :]
+                    in_think = False
+                    continue
+                keep = _trailing_tag_prefix_len(buffer, (_CLOSE_THINK_TAG,))
+                buffer = buffer[-keep:] if keep else ""
+                break
+
+            open_idx = lower.find(_OPEN_THINK_TAG)
+            close_idx = lower.find(_CLOSE_THINK_TAG)
+            candidates = [
+                (idx, kind)
+                for idx, kind in ((open_idx, "open"), (close_idx, "close"))
+                if idx != -1
+            ]
+            if candidates:
+                idx, kind = min(candidates)
+                if idx > 0:
+                    emitted_parts.append(buffer[:idx])
+                if kind == "open":
+                    buffer = buffer[idx + len(_OPEN_THINK_TAG) :]
+                    in_think = True
+                else:
+                    buffer = buffer[idx + len(_CLOSE_THINK_TAG) :]
+                continue
+
+            hold = _trailing_tag_prefix_len(
+                buffer, (_OPEN_THINK_TAG, _CLOSE_THINK_TAG)
+            )
+            if hold:
+                if hold < len(buffer):
+                    emitted_parts.append(buffer[:-hold])
+                buffer = buffer[-hold:]
+            else:
+                emitted_parts.append(buffer)
+                buffer = ""
+            break
+
+        delta = "".join(emitted_parts)
+        if not visible_text:
+            delta = delta.lstrip()
+        if delta:
+            visible_text += delta
+            response.delta = delta
+            response.text = visible_text
+            yielded_last = True
+            yield response
+
+    if not in_think and buffer and last_response is not None:
+        delta = buffer if visible_text else buffer.lstrip()
+        if delta:
+            visible_text += delta
+            flush_response = copy.copy(last_response) if yielded_last else last_response
+            flush_response.delta = delta
+            flush_response.text = visible_text
+            yield flush_response
+
+
 class ThinkingStrippingLlamaCPP(LlamaCPP):
     def complete(self, *args, **kwargs):
         response = super().complete(*args, **kwargs)
@@ -58,22 +148,7 @@ class ThinkingStrippingLlamaCPP(LlamaCPP):
         return response
 
     def stream_complete(self, *args, **kwargs):
-        response_gen = super().stream_complete(*args, **kwargs)
-
-        def gen():
-            raw_text = ""
-            visible_text = ""
-            for response in response_gen:
-                raw_text += response.delta or ""
-                cleaned_text = remove_thinking_blocks(raw_text)
-                delta = cleaned_text[len(visible_text) :]
-                visible_text = cleaned_text
-                response.delta = delta
-                response.text = visible_text
-                if delta:
-                    yield response
-
-        return gen()
+        return _stream_strip_thinking(super().stream_complete(*args, **kwargs))
 
 
 def load_gguf_llm():
@@ -101,22 +176,7 @@ def load_safetensors_llm():
             return response
 
         def stream_complete(self, *args, **kwargs):
-            response_gen = super().stream_complete(*args, **kwargs)
-
-            def gen():
-                raw_text = ""
-                visible_text = ""
-                for response in response_gen:
-                    raw_text += response.delta or ""
-                    cleaned_text = remove_thinking_blocks(raw_text)
-                    delta = cleaned_text[len(visible_text) :]
-                    visible_text = cleaned_text
-                    response.delta = delta
-                    response.text = visible_text
-                    if delta:
-                        yield response
-
-            return gen()
+            return _stream_strip_thinking(super().stream_complete(*args, **kwargs))
 
     model_name = get_model_repo()
     revision = os.getenv("MODEL_REVISION")
