@@ -3,5 +3,14 @@
   "extends": [
     "local>MattKobayashi/renovate-config"
   ],
-  "forkProcessing": "enabled"
+  "forkProcessing": "enabled",
+  "packageRules": [
+    {
+      "description": "Cap Python below 3.15 until onnxruntime (via qdrant-client[fastembed] -> fastembed) ships cp315 wheels",
+      "matchPackageNames": [
+        "python"
+      ],
+      "allowedVersions": "<3.15"
+    }
+  ]
 }
